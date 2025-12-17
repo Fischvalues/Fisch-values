@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fisch Values</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: #e0f7fa;
+      color: #03396c;
+    }
+    header {
+      background: #0288d1;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    nav a {
+      margin: 0 15px;
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 20px;
+    }
+    h2 {
+      border-bottom: 2px solid #0288d1;
+      padding-bottom: 5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 30px;
+    }
+    th, td {
+      border: 1px solid #0288d1;
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background: #0288d1;
+      color: white;
+      cursor: pointer;
+    }
+    tr:nth-child(even) { background: #b3e5fc; }
+    footer {
+      background: #0288d1;
+      color: white;
+      text-align: center;
+      padding: 15px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fisch Values</h1>
+    <nav>
+      <a href="#values">All Values</a>
+      <a href="#calculator">Trade Calculator</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <section id="values">
+      <h2>Fisch Item Values (Auto-Updated)</h2>
+      <p>These values are pulled live from our community Google Sheet.</p>
+      <table id="valuesTable">
+        <thead>
+          <tr><th>Name</th><th>Type</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="3">Loading values...</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="calculator">
+      <h2>Trade Calculator</h2>
+      <label>Your Offer (Total Value): </label>
+      <input type="number" id="yourVal" placeholder="Enter value">
+      <label>Their Offer (Total Value): </label>
+      <input type="number" id="theirVal" placeholder="Enter value">
+      <button onclick="checkTrade()">Check Trade</button>
+      <p id="tradeResult"></p>
+    </section>
+
+    <section id="faq">
+      <h2>FAQ</h2>
+      <p><strong>Q:</strong> How are Fisch values decided?<br>
+      <strong>A:</strong> Values are community-sourced and updated via Google Sheets.</p>
+      <p><strong>Q:</strong> How often are values updated?<br>
+      <strong>A:</strong> Whenever the sheet is updated — the site syncs automatically.</p>
+    </section>
+  </div>
+
+  <footer>
+    <p>&copy; 2025 Fisch Values | Data powered by Google Sheets</p>
+  </footer>
+
+  <script>
+    const SHEET_ID = "1saOLjcowAxI1vkJZkwtgFMAEtmurA68zhCguQN0oBMY";
+    const SHEET_GID = "0"; 
+    const API_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&tq&gid=${SHEET_GID}`;
+
+    async function loadValues() {
+      const table = document.getElementById("valuesTable").querySelector("tbody");
+      try {
+        const res = await fetch(API_URL);
+        const text = await res.text();
+        const json = JSON.parse(text.substr(47).slice(0, -2));
+        const rows = json.table.rows;
+
+        table.innerHTML = "";
+        rows.forEach(r => {
+          const name = r.c[0]?.v || "";
+          const type = r.c[1]?.v || "";
+          const value = r.c[2]?.v || "";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${name}</td><td>${type}</td><td>${value}</td>`;
+          table.appendChild(tr);
+        });
+      } catch (err) {
+        table.innerHTML = "<tr><td colspan='3'>Error loading data. Make sure the sheet is public.</td></tr>";
+        console.error(err);
+      }
+    }
+
+    function checkTrade() {
+      const your = parseFloat(document.getElementById('yourVal').value);
+      const their = parseFloat(document.getElementById('theirVal').value);
+      const res = document.getElementById('tradeResult');
+      if (isNaN(your) || isNaN(their)) return res.textContent = "Please enter both values.";
+      if (your === their) res.textContent = "Fair trade ✅";
+      else if (your > their) res.textContent = "You’re giving more ⚠️";
+      else res.textContent = "You’re getting more ⚠️";
+    }
+
+    // Simple sorting when clicking table headers
+    document.addEventListener("DOMContentLoaded", () => {
+      loadValues();
+      const headers = document.querySelectorAll("#valuesTable th");
+      headers.forEach((th, i) => {
+        th.addEventListener("click", () => sortTable(i));
+      });
+    });
+
+    function sortTable(n) {
+      const table = document.getElementById("valuesTable");
+      let rows = Array.from(table.rows).slice(1);
+      let asc = table.getAttribute("data-sort") !== "asc";
+      rows.sort((a, b) => {
+        const x = a.cells[n].innerText;
+        const y = b.cells[n].innerText;
+        return asc ? x.localeCompare(y, undefined, {numeric:true}) : y.localeCompare(x, undefined, {numeric:true});
+      });
+      rows.forEach(r => table.tBodies[0].appendChild(r));
+      table.setAttribute("data-sort", asc ? "asc" : "desc");
+    }
+  </script>
+</body>
+</html>
+
